@@ -27,6 +27,24 @@ public class MainActivity extends Activity implements GLSurfaceView.Renderer {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        SharedPreferences log = getSharedPreferences("log", MODE_PRIVATE);
+        Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            log.edit().putString("crash", android.util.Log.getStackTraceString(e)).commit();
+            old.uncaughtException(t, e);
+        });
+        String crash = log.getString("crash", null);
+        if (crash != null) {
+            log.edit().clear().apply();
+            TextView tv = new TextView(this);
+            tv.setText(crash);
+            tv.setTextIsSelectable(true);
+            tv.setPadding(30, 90, 30, 30);
+            ScrollView sv = new ScrollView(this);
+            sv.addView(tv);
+            setContentView(sv);
+            return;
+        }
         save = getSharedPreferences("yaad", MODE_PRIVATE);
         Random rnd = new Random(7);
         for (int r = 8; r < END; r += 4) {
@@ -71,8 +89,8 @@ public class MainActivity extends Activity implements GLSurfaceView.Renderer {
         deaths = 0; z = 0; lane = 1; won = false; shown = -1;
     }
 
-    @Override protected void onPause() { super.onPause(); gl.onPause(); }
-    @Override protected void onResume() { super.onResume(); last = 0; gl.onResume(); }
+    @Override protected void onPause() { super.onPause(); if (gl != null) gl.onPause(); }
+    @Override protected void onResume() { super.onResume(); last = 0; if (gl != null) gl.onResume(); }
 
     int shader(int type, String src) {
         int s = GLES20.glCreateShader(type);
